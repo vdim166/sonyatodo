@@ -91,8 +91,6 @@ export const DeadlinesWidget = ({
 
   const isChanged = calcIsChanged();
 
-  console.log('isChanged', isChanged);
-
   return (
     <div className="deadlines_main">
       {!isPicking && (

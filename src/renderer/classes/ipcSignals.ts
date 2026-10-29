@@ -191,6 +191,18 @@ class IpcSignals {
     );
     return data;
   };
+
+  getStreakCounter = async () => {
+    const data = await window.electron.ipcRenderer.getStreakCounter();
+
+    return data;
+  };
+
+  setStreakCounter = async () => {
+    const data = await window.electron.ipcRenderer.setStreakCounter();
+
+    return data;
+  };
 }
 
 export const ipcSignals = new IpcSignals();

@@ -27,6 +27,7 @@ import {
   IPC_SIGNALS,
   LONG_TERM_AFFAIRS_SIGNALS,
   SCHEDULE_SIGNALS,
+  STREAK_COUNTER_SIGNALS,
 } from './consts';
 import { database } from './classes/Database';
 import fs from 'fs';
@@ -37,36 +38,63 @@ import { longTermAffairsDatabase } from './classes/LongTermAffairsDatabase';
 import { scheduleDatabase } from './classes/ScheduleDatabase';
 import { generateRandomId } from './utils/generateRandomId';
 
+function getWidgetSettings() {
+  const userDataPath = app.getPath('userData');
+  const filePath = path.join(
+    userDataPath,
+    sonyaTodoFolderName,
+    'widget-settings.json',
+  );
+
+  const status = fs.existsSync(filePath);
+
+  if (!status) return;
+
+  const oldSettings = fs.readFileSync(filePath, 'utf-8');
+
+  const widgetSettings = JSON.parse(oldSettings);
+
+  return widgetSettings as WidgetSettingsType;
+}
+
 const userDataPath = app.getPath('userData');
+
+const sonyaTodoFolderName = 'sonyaTodo';
 
 export const savedImagesPath = path.join(
   userDataPath,
-  'sonyaTodo',
+  sonyaTodoFolderName,
   'saved_images',
 );
 
 export const savedVideosPath = path.join(
   userDataPath,
-  'sonyaTodo',
+  sonyaTodoFolderName,
   'saved_videos',
 );
 
 export const savedFilesPath = path.join(
   userDataPath,
-  'sonyaTodo',
+  sonyaTodoFolderName,
   'saved_files',
 );
 
 export const savedFilesToOpenPath = path.join(
   userDataPath,
-  'sonyaTodo',
+  sonyaTodoFolderName,
   'saved_files_open',
 );
 
 export const savedImagesForImageWidgetPath = path.join(
   userDataPath,
-  'sonyaTodo',
+  sonyaTodoFolderName,
   'images_for_image_widget',
+);
+
+export const savedStreakCounterPath = path.join(
+  userDataPath,
+  sonyaTodoFolderName,
+  'streak_counter_config',
 );
 
 let tray: Tray | null = null;
@@ -75,6 +103,7 @@ let widgetWindow: BrowserWindow | null = null;
 let longTermAffairsWidgetWindow: BrowserWindow | null = null;
 let calendarWidgetWindow: BrowserWindow | null = null;
 let imageWidgetWindow: BrowserWindow | null = null;
+let streakCounterWindow: BrowserWindow | null = null;
 
 let dragStartPosition: {
   mouseX: number;
@@ -226,10 +255,7 @@ ipcMain.handle(
     fs.mkdirSync(path.dirname(savePath), { recursive: true });
 
     const buffer = Buffer.from(data); // Здесь Buffer доступен
-    fs.writeFile(savePath, buffer, (err) => {
-      if (err) console.error(err);
-      else console.log('Saved:', savePath);
-    });
+    fs.writeFileSync(savePath, buffer);
   },
 );
 
@@ -482,7 +508,11 @@ ipcMain.handle(LONG_TERM_AFFAIRS_SIGNALS.FETCH_HIDE_BUTTON_DATA, (_event) => {
 });
 
 ipcMain.handle(LONG_TERM_AFFAIRS_SIGNALS.TOGGLE_HIDE_BUTTON_DATA, (_event) => {
-  return longTermAffairsDatabase.toggleHideButtonData();
+  longTermAffairsDatabase.toggleHideButtonData();
+
+  widgetWindow?.webContents.send('update-data');
+
+  return;
 });
 
 ipcMain.handle(
@@ -649,6 +679,54 @@ ipcMain.handle('select-image-for-image-widget', async () => {
     );
 
     imageWidgetWindow.webContents.send('update-widget-images');
+  }
+});
+
+ipcMain.handle(STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER, async () => {
+  try {
+    const status = fs.existsSync(savedStreakCounterPath);
+
+    if (status) {
+      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+      const parsed = JSON.parse(oldSettings);
+
+      return parsed.history;
+    } else {
+      fs.writeFileSync(
+        savedStreakCounterPath,
+        JSON.stringify({ history: [] }),
+        'utf-8',
+      );
+
+      return Date.now();
+    }
+  } catch (error) {
+    console.log('error', error);
+  }
+});
+
+ipcMain.handle(STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER, async () => {
+  try {
+    const status = fs.existsSync(savedStreakCounterPath);
+
+    if (status) {
+      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+      const parsed = JSON.parse(oldSettings);
+
+      parsed.history.push(Date.now());
+      fs.writeFileSync(savedStreakCounterPath, JSON.stringify(parsed), 'utf-8');
+      streakCounterWindow?.webContents.send('update-streak-counter-data');
+      return parsed.history;
+    } else {
+      const parsed = { history: [Date.now()] };
+      fs.writeFileSync(savedStreakCounterPath, JSON.stringify(parsed), 'utf-8');
+      streakCounterWindow?.webContents.send('update-streak-counter-data');
+      return parsed.history;
+    }
+  } catch (error) {
+    console.log('error', error);
   }
 });
 
@@ -893,6 +971,7 @@ function createWidgetWindow() {
   createCalendarWidget(widgetSettings);
 
   createImageWidget(widgetSettings);
+  createStreakCounterWidget(widgetSettings);
 }
 
 function createLongTermAffairsWidget(widgetSettings: any) {
@@ -1053,6 +1132,59 @@ function createImageWidget(widgetSettings: any) {
   });
 }
 
+function createStreakCounterWidget(widgetSettings: any) {
+  if (!widgetSettings.autoStart) return;
+
+  if (streakCounterWindow) {
+    streakCounterWindow.focus();
+    return;
+  }
+
+  streakCounterWindow = new BrowserWindow({
+    width: 280,
+    height: 200,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: false,
+    resizable: false,
+    skipTaskbar: true,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    closable: true,
+    fullscreenable: false,
+    show: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: app.isPackaged
+        ? path.join(__dirname, 'preload.js')
+        : path.join(__dirname, '../../.erb/dll/preload.js'),
+    },
+  });
+
+  streakCounterWindow.loadFile(
+    getAssetPath('html', 'streakCounterWidget.html'),
+  );
+
+  streakCounterWindow.once('ready-to-show', () => {
+    if (streakCounterWindow) {
+      if (widgetSettings.position) {
+        streakCounterWindow.setPosition(
+          widgetSettings.position.x - 135,
+          widgetSettings.position.y + 225,
+        );
+      }
+
+      streakCounterWindow.show();
+    }
+  });
+
+  streakCounterWindow.on('closed', () => {
+    streakCounterWindow = null;
+  });
+}
+
 // Функция позиционирования у края экрана
 
 // Обработчик начала перетаскивания
@@ -1097,6 +1229,10 @@ ipcMain.on('window-drag', (event, mousePosition) => {
     if (imageWidgetWindow) {
       imageWidgetWindow.setPosition(newX + 150, newY + 193);
     }
+
+    if (streakCounterWindow) {
+      streakCounterWindow.setPosition(newX - 135, newY + 225);
+    }
   }
 });
 
@@ -1110,8 +1246,6 @@ ipcMain.on('drag-end', (event, mousePosition) => {
 
       const newX = dragStartPosition.winX + deltaX;
       const newY = dragStartPosition.winY + deltaY;
-
-      // win.setPosition(newX, newY);
 
       const userDataPath = app.getPath('userData');
       const filePath = path.join(

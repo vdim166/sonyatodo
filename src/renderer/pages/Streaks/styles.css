@@ -1,0 +1,22 @@
+.streaks_main {
+  padding-top: 20px;
+}
+
+.streaks_container {
+  margin-top: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+.streaks_history_container {
+  margin-top: 20px;
+}
+
+.streaks_history_container_list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}

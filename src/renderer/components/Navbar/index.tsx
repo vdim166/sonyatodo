@@ -27,6 +27,10 @@ const tabs: { [key: string]: Tab } = {
     name: 'ДОЛГОСРОЧНЫЕ ДЕЛА',
     path: '/longTermAffairs',
   },
+  streakCounter: {
+    name: 'Streak',
+    path: '/streaks',
+  },
 };
 
 export const Navbar = () => {

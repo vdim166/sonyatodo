@@ -24,7 +24,6 @@
         backdrop-filter: blur(12px);
         border: 1px solid rgba(255, 255, 255, 0.15);
         height: calc(100% - 32px);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
         transition: all 0.2s ease;
       }
 
@@ -150,6 +149,30 @@
       .birthday.today {
         background-color: red;
         font-weight: bold;
+      }
+
+      .birthday.hide strong {
+        filter: blur(5px);
+      }
+
+      .birthday.hide:hover strong {
+        filter: blur(0px);
+      }
+
+      .birthday.hide span {
+        filter: blur(5px);
+      }
+
+      .birthday.hide:hover span {
+        filter: blur(0px);
+      }
+
+      .birthday.hide small {
+        filter: blur(5px);
+      }
+
+      .birthday.hide:hover small {
+        filter: blur(0px);
       }
     </style>
   </head>
@@ -379,16 +402,14 @@
     return `${months[Number(monthIndex) - 1]} ${dayIndex}`;
   }
 
-  // Пример использования + отрисовка
-  function renderUpcoming(birthdays) {
+  async function renderUpcoming(birthdays) {
+    const status = await window.electron.ipcRenderer.fetchHideButtonData();
     const sorted = getUpcomingBirthdays(birthdays);
     const container = document.querySelector('#important_dates');
     if (!container) return;
 
-    // ближайшее
     const nearest = sorted[0];
 
-    // рисуем список
     container.innerHTML = sorted
       .map((b) => {
         const cls =
@@ -397,7 +418,7 @@
             : b.diffDays > 0 && b.diffDays <= 10
               ? 'soon'
               : '';
-        return `<div class="birthday ${cls}" data-diff="${b.diffDays}">
+        return `<div class="birthday ${cls} ${status ? 'hide' : ''}" data-diff="${b.diffDays}">
         <strong>${b.name}</strong> — <span>${getMonthName(b.date)}</span>
         <small> (${b.diffDays} ${pluralizeDays(b.diffDays)})</small>
       </div>`;
@@ -405,7 +426,6 @@
       .join('');
   }
 
-  // Небольшая функция для правильного склонения слова "день"
   function pluralizeDays(n) {
     if (n === 0) return 'сегодня';
     n = Math.abs(n) % 100;
@@ -416,12 +436,10 @@
     return 'дней';
   }
 
-  // Запуск
-
   const loadImportantDates = async () => {
     const dates = await window.electron.ipcRenderer.getAllImportantDates();
 
-    renderUpcoming(dates.dates);
+    await renderUpcoming(dates.dates);
   };
 
   loadImportantDates();
@@ -461,4 +479,10 @@
   };
 
   checkTodos(loadImportantDates);
+</script>
+
+<script>
+  window.electron.ipcRenderer.on('update-data', (event) => {
+    loadImportantDates();
+  });
 </script>

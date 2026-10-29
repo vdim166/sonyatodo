@@ -44,6 +44,14 @@ export const holidays = [
     name: 'День матери',
     id: 'День матери',
   },
+  {
+    date: {
+      day: 14,
+      month: 2,
+    },
+    name: 'День святого Валентина',
+    id: 'День святого Валентина',
+  },
 ];
 
 type DayCell = { day: number; month: number; year: number };

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: rgba(0, 0, 0, 0);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        overflow: hidden;
+        user-select: none;
+        cursor: default;
+
+        height: 80px;
+      }
+
+      .widget-container {
+        background: rgba(40, 40, 40, 0.9);
+        border-radius: 12px;
+        color: white;
+        padding: 15px;
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        height: calc(100% - 32px);
+        transition: all 0.2s ease;
+
+        overflow: hidden auto;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 5px;
+      }
+
+      .content {
+        margin-top: 5px;
+        font-size: 20px;
+        height: -webkit-fill-available;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-inline: 5px;
+      }
+
+      .day {
+        color: red;
+        font-size: 30px;
+        margin-inline: 5px;
+      }
+
+      .rainbow {
+        animation: rainbow-color 20s linear infinite;
+      }
+
+      @keyframes rainbow-color {
+        0% {
+          color: red;
+        }
+        17% {
+          color: orange;
+        }
+        33% {
+          color: yellow;
+        }
+        50% {
+          color: green;
+        }
+        67% {
+          color: blue;
+        }
+        83% {
+          color: indigo;
+        }
+        100% {
+          color: red;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="widget-container">
+      <div class="content">
+        Your streak is
+        <div class="day"></div>
+        days
+      </div>
+    </div>
+  </body>
+</html>
+<script>
+  const getStreak = async () => {
+    const streakHistory = await window.electron.ipcRenderer.getStreakCounter();
+
+    const last = streakHistory[streakHistory.length - 1];
+
+    if (last === undefined) {
+      return 0;
+    }
+
+    const now = Date.now();
+
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+    const startOfDay = (ts) => {
+      const d = new Date(ts);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    };
+
+    const startDay = startOfDay(last);
+    const todayDay = startOfDay(now);
+
+    const streak = Math.floor((todayDay - startDay) / MS_PER_DAY) + 1;
+
+    return streak - 1;
+  };
+</script>
+
+<script>
+  function calcColorStreak(streak) {
+    const colors = {
+      green: '#68C24C',
+      yellow: '#CFC544',
+      blue: '#3E47CF',
+      red: '#DE432A',
+    };
+
+    if (streak < 5) return colors.green;
+
+    if (streak < 10) return colors.yellow;
+
+    if (streak < 15) return colors.blue;
+
+    return colors.red;
+  }
+</script>
+
+<script>
+  const countStreak = async () => {
+    const streak = await getStreak();
+
+    const dayTag = document.querySelector('.day');
+
+    dayTag.innerHTML = streak;
+    dayTag.classList.remove('rainbow');
+
+    if (streak > 20) {
+      dayTag.classList.add('rainbow');
+    } else {
+      const hexColor = calcColorStreak(streak);
+
+      if (hexColor) {
+        dayTag.style.color = hexColor;
+      }
+    }
+  };
+
+  window.electron.ipcRenderer.on('update-streak-counter-data', (event) => {
+    countStreak();
+  });
+
+  countStreak();
+</script>
+
+<script>
+  function calculateTimeUntilMidnight() {
+    const now = new Date();
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    return midnight - now;
+  }
+
+  function startDailyInterval(callback) {
+    setInterval(
+      () => {
+        if (callback) callback();
+      },
+      24 * 60 * 60 * 1000,
+    );
+  }
+
+  const checkTodos = (callback) => {
+    const initialTime = calculateTimeUntilMidnight();
+
+    setTimeout(() => {
+      if (callback) callback();
+
+      startDailyInterval(callback);
+    }, initialTime);
+  };
+
+  checkTodos(countStreak);
+</script>

@@ -5,6 +5,7 @@ import {
   IPC_SIGNALS,
   LONG_TERM_AFFAIRS_SIGNALS,
   SCHEDULE_SIGNALS,
+  STREAK_COUNTER_SIGNALS,
 } from './consts';
 import { saveTodoType } from '../renderer/classes/ipcSignals';
 import { TabType } from '../renderer/contexts/AppContext';
@@ -382,6 +383,14 @@ const electronHandler = {
 
     minimizeWidget: () => {
       ipcRenderer.send('minimize-widget');
+    },
+
+    getStreakCounter() {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER);
+    },
+
+    setStreakCounter() {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER);
     },
   },
 };

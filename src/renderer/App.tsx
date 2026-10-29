@@ -13,6 +13,7 @@ import { DailySchedule } from './pages/DailySchedule';
 import { LongTermAffairs } from './pages/LongTermAffairs';
 import { LongTermAffairsContextProvider } from './contexts/LongTermAffairsContextProvider';
 import { MainLayout } from './Layouts/MainLayout';
+import { Streaks } from './pages/Streaks';
 
 export default function App() {
   return (
@@ -62,6 +63,14 @@ export default function App() {
                     element={
                       <MainLayout>
                         <LongTermAffairs />
+                      </MainLayout>
+                    }
+                  />
+                  <Route
+                    path="/streaks"
+                    element={
+                      <MainLayout>
+                        <Streaks />
                       </MainLayout>
                     }
                   />
