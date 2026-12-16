@@ -80,24 +80,40 @@
           color: red;
         }
       }
+
+      #day2 {
+        position: absolute;
+        top: 0;
+        left: 5px;
+      }
+
+      #day3 {
+        position: absolute;
+        top: 0;
+        right: 5px;
+      }
+
+      #day4 {
+        position: absolute;
+        bottom: 0;
+        left: 5px;
+      }
+
+      #day5 {
+        position: absolute;
+        bottom: 0;
+        right: 5px;
+      }
     </style>
   </head>
   <body>
     <div class="widget-container">
-      <div class="content">
-        Your streak is
-        <div class="day"></div>
-        days
-      </div>
+      <div class="content" id="content"></div>
     </div>
   </body>
 </html>
 <script>
-  const getStreak = async () => {
-    const streakHistory = await window.electron.ipcRenderer.getStreakCounter();
-
-    const last = streakHistory[streakHistory.length - 1];
-
+  const getStreak = async (last) => {
     if (last === undefined) {
       return 0;
     }
@@ -142,20 +158,58 @@
 
 <script>
   const countStreak = async () => {
-    const streak = await getStreak();
+    const streakIdsRaw = await window.electron.ipcRenderer.getStreaksIds();
 
-    const dayTag = document.querySelector('.day');
+    let streakIds = [];
 
-    dayTag.innerHTML = streak;
-    dayTag.classList.remove('rainbow');
+    for (let i = 0; i < streakIdsRaw.length; ++i) {
+      const id = streakIdsRaw[i];
 
-    if (streak > 20) {
-      dayTag.classList.add('rainbow');
-    } else {
-      const hexColor = calcColorStreak(streak);
+      const streakHistory =
+        await window.electron.ipcRenderer.getStreakCounter(id);
 
-      if (hexColor) {
-        dayTag.style.color = hexColor;
+      if (streakHistory.length > 0) {
+        streakIds.push(id);
+      }
+    }
+
+    const createGrid = () => {
+      let result = ``;
+
+      for (let i = 0; i < streakIds.length; ++i) {
+        result += `<div class="day" id="day${i + 1}"></div>\n`;
+      }
+
+      const contentHtml = document.querySelector('#content');
+
+      contentHtml.innerHTML = result;
+    };
+
+    createGrid();
+
+    for (let i = 0; i < streakIds.length; ++i) {
+      const id = streakIds[i];
+
+      const streakHistory =
+        await window.electron.ipcRenderer.getStreakCounter(id);
+
+      const last = streakHistory[streakHistory.length - 1];
+
+      const streak = await getStreak(last);
+
+      const dayTag = document.querySelector(`#day${i + 1}`);
+
+      dayTag.innerHTML = streak;
+      dayTag.classList.remove('rainbow');
+
+      if (streak > 20) {
+        dayTag.classList.add('rainbow');
+      } else {
+        const hexColor = calcColorStreak(streak);
+
+        if (hexColor) {
+          dayTag.style.color = hexColor;
+        }
       }
     }
   };

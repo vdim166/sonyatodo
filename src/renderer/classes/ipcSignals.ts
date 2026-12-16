@@ -192,14 +192,41 @@ class IpcSignals {
     return data;
   };
 
-  getStreakCounter = async () => {
-    const data = await window.electron.ipcRenderer.getStreakCounter();
+  getStreakCounter = async (id: string) => {
+    const data = await window.electron.ipcRenderer.getStreakCounter(id);
 
     return data;
   };
 
-  setStreakCounter = async () => {
-    const data = await window.electron.ipcRenderer.setStreakCounter();
+  setStreakCounter = async (id: string) => {
+    const data = await window.electron.ipcRenderer.setStreakCounter(id);
+
+    return data;
+  };
+
+  getStreaksIds = async () => {
+    const data = await window.electron.ipcRenderer.getStreaksIds();
+
+    return data;
+  };
+
+  addStreakHistory = async () => {
+    const data = await window.electron.ipcRenderer.addStreakHistory();
+
+    return data;
+  };
+
+  removeStreakHistory = async (id: string) => {
+    const data = await window.electron.ipcRenderer.removeStreakHistory(id);
+
+    return data;
+  };
+
+  removeSpecificStreakHistory = async (id: string, date: number) => {
+    const data = await window.electron.ipcRenderer.removeSpecificStreakHistory(
+      id,
+      date,
+    );
 
     return data;
   };

@@ -1,0 +1,8 @@
+.streaks_history_option:hover {
+  color: red;
+  cursor: pointer;
+}
+
+.streaks_history_option:active {
+  color: rgb(168, 14, 14);
+}

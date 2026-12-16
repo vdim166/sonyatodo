@@ -12,6 +12,7 @@
 
 .streaks_history_container {
   margin-top: 20px;
+  margin-bottom: 20px;
 }
 
 .streaks_history_container_list {
@@ -19,4 +20,15 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.streak_con_main {
+  display: flex;
+  justify-content: center;
+
+  gap: 50px;
+}
+
+.streak_con_main_add_btn {
+  margin-top: 15px;
 }

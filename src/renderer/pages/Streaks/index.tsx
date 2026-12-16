@@ -3,25 +3,32 @@ import { Navbar } from '../../components/Navbar';
 import './styles.css';
 import { ipcSignals } from '../../classes/ipcSignals';
 import { Button } from '../../components/shared/components/Button';
+import { StreakWidget } from '../../components/StreakWidget';
+
+const MAX_STREAKS = 5;
 
 export const Streaks = () => {
-  const [historyStreak, setHistoryStreak] = useState<number[]>([]);
+  const [streakIds, setStreakIds] = useState<string[]>([]);
 
   useEffect(() => {
-    const requestHistory = async () => {
-      const history = await ipcSignals.getStreakCounter();
+    const fetchStreaks = async () => {
+      try {
+        const histories = await ipcSignals.getStreaksIds();
 
-      setHistoryStreak(history);
+        setStreakIds(histories);
+      } catch (error) {
+        console.log('error', error);
+      }
     };
 
-    requestHistory();
+    fetchStreaks();
   }, []);
 
-  const addStreakHandle = async () => {
+  const addStreakHistory = async () => {
     try {
-      const history = await ipcSignals.setStreakCounter();
+      const histories = await ipcSignals.addStreakHistory();
 
-      setHistoryStreak(history);
+      setStreakIds(histories);
     } catch (error) {
       console.log('error', error);
     }
@@ -30,19 +37,26 @@ export const Streaks = () => {
   return (
     <div className="streaks_main">
       <Navbar />
-      <div className="streaks_container">
+
+      {streakIds.length > 0 ? (
+        <div className="streak_con_main">
+          {streakIds.map((id) => {
+            return (
+              <StreakWidget id={id} updateStreakIds={setStreakIds} key={id} />
+            );
+          })}
+
+          {MAX_STREAKS > streakIds.length && (
+            <div className="streak_con_main_add_btn">
+              <Button onClick={addStreakHistory}>Add</Button>
+            </div>
+          )}
+        </div>
+      ) : (
         <div>
-          <Button onClick={addStreakHandle}>Add Streak</Button>
+          <Button>Add</Button>
         </div>
-        <div className="streaks_history_container">
-          History:
-          <div className="streaks_history_container_list">
-            {historyStreak.map((h) => {
-              return <div>{h}</div>;
-            })}
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -385,12 +385,35 @@ const electronHandler = {
       ipcRenderer.send('minimize-widget');
     },
 
-    getStreakCounter() {
-      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER);
+    getStreakCounter(id: string) {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER, id);
     },
 
-    setStreakCounter() {
-      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER);
+    setStreakCounter(id: string) {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER, id);
+    },
+
+    getStreaksIds() {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.GET_STREAKS_IDS);
+    },
+
+    addStreakHistory() {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.ADD_STREAK_HISTORY);
+    },
+
+    removeStreakHistory(id: string) {
+      return ipcRenderer.invoke(
+        STREAK_COUNTER_SIGNALS.REMOVE_STREAK_HISTORY,
+        id,
+      );
+    },
+
+    removeSpecificStreakHistory(id: string, date: number) {
+      return ipcRenderer.invoke(
+        STREAK_COUNTER_SIGNALS.REMOVE_SPECIFIC_STREAK_HISTORY,
+        id,
+        date,
+      );
     },
   },
 };

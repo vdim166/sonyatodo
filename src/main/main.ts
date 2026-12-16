@@ -682,53 +682,201 @@ ipcMain.handle('select-image-for-image-widget', async () => {
   }
 });
 
-ipcMain.handle(STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER, async () => {
+ipcMain.handle(
+  STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER,
+  async (_event, id: string) => {
+    try {
+      const status = fs.existsSync(savedStreakCounterPath);
+
+      if (status) {
+        const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+        const parsed = JSON.parse(oldSettings);
+
+        return parsed[id];
+      } else {
+        fs.writeFileSync(
+          savedStreakCounterPath,
+          JSON.stringify({ [id]: [] }),
+          'utf-8',
+        );
+
+        return Date.now();
+      }
+    } catch (error) {
+      console.log('error', error);
+    }
+  },
+);
+
+ipcMain.handle(
+  STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER,
+  async (_event, id: string) => {
+    try {
+      const status = fs.existsSync(savedStreakCounterPath);
+
+      if (status) {
+        const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+        const parsed = JSON.parse(oldSettings);
+
+        parsed[id].push(Date.now());
+        fs.writeFileSync(
+          savedStreakCounterPath,
+          JSON.stringify(parsed),
+          'utf-8',
+        );
+        streakCounterWindow?.webContents.send('update-streak-counter-data');
+        return parsed[id];
+      } else {
+        const parsed = { [id]: [Date.now()] };
+        fs.writeFileSync(
+          savedStreakCounterPath,
+          JSON.stringify(parsed),
+          'utf-8',
+        );
+        streakCounterWindow?.webContents.send('update-streak-counter-data');
+        return parsed[id];
+      }
+    } catch (error) {
+      console.log('error', error);
+    }
+  },
+);
+
+ipcMain.handle(STREAK_COUNTER_SIGNALS.GET_STREAKS_IDS, async () => {
   try {
     const status = fs.existsSync(savedStreakCounterPath);
 
-    if (status) {
-      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+    if (!status) {
+      return [];
+    }
 
-      const parsed = JSON.parse(oldSettings);
+    const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
 
-      return parsed.history;
-    } else {
+    const parsed = JSON.parse(oldSettings);
+
+    return Object.keys(parsed);
+  } catch (error) {
+    console.log('error', error);
+  }
+});
+
+ipcMain.handle(STREAK_COUNTER_SIGNALS.ADD_STREAK_HISTORY, async () => {
+  try {
+    const status = fs.existsSync(savedStreakCounterPath);
+
+    const id = generateRandomId();
+
+    if (!status) {
       fs.writeFileSync(
         savedStreakCounterPath,
-        JSON.stringify({ history: [] }),
+        JSON.stringify({ [id]: [] }),
         'utf-8',
       );
 
-      return Date.now();
-    }
-  } catch (error) {
-    console.log('error', error);
-  }
-});
-
-ipcMain.handle(STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER, async () => {
-  try {
-    const status = fs.existsSync(savedStreakCounterPath);
-
-    if (status) {
       const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
 
       const parsed = JSON.parse(oldSettings);
 
-      parsed.history.push(Date.now());
-      fs.writeFileSync(savedStreakCounterPath, JSON.stringify(parsed), 'utf-8');
-      streakCounterWindow?.webContents.send('update-streak-counter-data');
-      return parsed.history;
-    } else {
-      const parsed = { history: [Date.now()] };
-      fs.writeFileSync(savedStreakCounterPath, JSON.stringify(parsed), 'utf-8');
-      streakCounterWindow?.webContents.send('update-streak-counter-data');
-      return parsed.history;
+      return Object.keys(parsed);
     }
+
+    const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+    const parsed = JSON.parse(oldSettings);
+
+    const newParsed = { ...parsed, [id]: [] };
+
+    fs.writeFileSync(
+      savedStreakCounterPath,
+      JSON.stringify(newParsed),
+      'utf-8',
+    );
+    streakCounterWindow?.webContents.send('update-streak-counter-data');
+    return Object.keys(newParsed);
   } catch (error) {
     console.log('error', error);
   }
 });
+
+ipcMain.handle(
+  STREAK_COUNTER_SIGNALS.REMOVE_STREAK_HISTORY,
+  async (_event, id: string) => {
+    try {
+      const status = fs.existsSync(savedStreakCounterPath);
+
+      if (!status) {
+        return;
+      }
+
+      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+      const parsed = JSON.parse(oldSettings);
+
+      const keys = Object.keys(parsed).filter((key) => key !== id);
+
+      const newParsed: { [key: string]: number[] } = {};
+
+      for (let i = 0; i < keys.length; ++i) {
+        const key = keys[i];
+
+        newParsed[key] = parsed[key];
+      }
+
+      fs.writeFileSync(
+        savedStreakCounterPath,
+        JSON.stringify(newParsed),
+        'utf-8',
+      );
+      streakCounterWindow?.webContents.send('update-streak-counter-data');
+      return Object.keys(newParsed);
+    } catch (error) {
+      console.log('error', error);
+    }
+  },
+);
+
+ipcMain.handle(
+  STREAK_COUNTER_SIGNALS.REMOVE_SPECIFIC_STREAK_HISTORY,
+  async (_event, id: string, date: number) => {
+    try {
+      const status = fs.existsSync(savedStreakCounterPath);
+
+      if (!status) {
+        return;
+      }
+
+      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
+
+      const parsed: { [key: string]: number[] } = JSON.parse(oldSettings);
+
+      const keys = Object.keys(parsed);
+
+      const newParsed: { [key: string]: number[] } = {};
+
+      for (let i = 0; i < keys.length; ++i) {
+        const key = keys[i];
+
+        if (key === id) {
+          newParsed[key] = parsed[key].filter((d) => d !== date);
+        } else {
+          newParsed[key] = parsed[key];
+        }
+      }
+
+      fs.writeFileSync(
+        savedStreakCounterPath,
+        JSON.stringify(newParsed),
+        'utf-8',
+      );
+      streakCounterWindow?.webContents.send('update-streak-counter-data');
+      return newParsed[id];
+    } catch (error) {
+      console.log('error', error);
+    }
+  },
+);
 
 if (process.env.NODE_ENV === 'production') {
   const sourceMapSupport = require('source-map-support');
