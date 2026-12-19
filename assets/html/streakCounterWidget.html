@@ -168,7 +168,7 @@
       const streakHistory =
         await window.electron.ipcRenderer.getStreakCounter(id);
 
-      if (streakHistory.length > 0) {
+      if (streakHistory.history.length > 0) {
         streakIds.push(id);
       }
     }
@@ -190,8 +190,10 @@
     for (let i = 0; i < streakIds.length; ++i) {
       const id = streakIds[i];
 
-      const streakHistory =
+      const streakRequest =
         await window.electron.ipcRenderer.getStreakCounter(id);
+
+      const streakHistory = streakRequest.history;
 
       const last = streakHistory[streakHistory.length - 1];
 
