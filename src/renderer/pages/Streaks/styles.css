@@ -20,6 +20,28 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+
+  max-height: 100px;
+  overflow-y: auto;
+}
+
+.streaks_history_container_list::-webkit-scrollbar {
+  width: 6px;
+  height: 8px;
+}
+
+.streaks_history_container_list::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 5px;
+}
+
+.streaks_history_container_list::-webkit-scrollbar-thumb {
+  background: rgb(69, 69, 99);
+  border-radius: 5px;
+}
+
+.streaks_history_container_list::-webkit-scrollbar-thumb:hover {
+  background: rgb(88, 88, 228);
 }
 
 .streak_con_main {

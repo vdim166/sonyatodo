@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ipcSignals } from '../../classes/ipcSignals';
 import { Button } from '../shared/components/Button';
 import './styles.css';
+import { Input } from '../shared/components/Input';
+import { StreakInput } from '../StreakInput';
 
 type StreakWidgetType = {
   id: string;
@@ -9,7 +11,10 @@ type StreakWidgetType = {
 };
 
 export const StreakWidget = ({ id, updateStreakIds }: StreakWidgetType) => {
-  const [historyStreak, setHistoryStreak] = useState<number[]>([]);
+  const [historyStreak, setHistoryStreak] = useState<{
+    history: number[];
+    name?: string | undefined;
+  } | null>(null);
 
   useEffect(() => {
     const requestHistory = async () => {
@@ -53,13 +58,16 @@ export const StreakWidget = ({ id, updateStreakIds }: StreakWidgetType) => {
 
   return (
     <div className="streaks_container">
-      <div>
+      <div className="streaks_container_header">
+        {historyStreak !== null && (
+          <StreakInput name={historyStreak?.name} id={id} />
+        )}
         <Button onClick={addStreakHandle}>Add Streak</Button>
       </div>
       <div className="streaks_history_container">
         History:
         <div className="streaks_history_container_list">
-          {historyStreak.map((h) => {
+          {historyStreak?.history.map((h) => {
             return (
               <div
                 className="streaks_history_option"

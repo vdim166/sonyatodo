@@ -1,0 +1,11 @@
+.streaks_container_header {
+  display: flex;
+  flex-direction: column;
+
+  gap: 5px;
+}
+
+.streaks_container_header_input {
+  max-width: 100px;
+  max-height: 25px;
+}

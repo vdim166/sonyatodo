@@ -415,6 +415,10 @@ const electronHandler = {
         date,
       );
     },
+
+    async setStreakName(id: string, name: string) {
+      return ipcRenderer.invoke(STREAK_COUNTER_SIGNALS.SET_NAME, id, name);
+    },
   },
 };
 

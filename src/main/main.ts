@@ -37,6 +37,7 @@ import { importantDatesDatabase } from './classes/ImportantDatesDatabase';
 import { longTermAffairsDatabase } from './classes/LongTermAffairsDatabase';
 import { scheduleDatabase } from './classes/ScheduleDatabase';
 import { generateRandomId } from './utils/generateRandomId';
+import { streakDb } from './classes/StreakDb';
 
 function getWidgetSettings() {
   const userDataPath = app.getPath('userData');
@@ -89,12 +90,6 @@ export const savedImagesForImageWidgetPath = path.join(
   userDataPath,
   sonyaTodoFolderName,
   'images_for_image_widget',
-);
-
-export const savedStreakCounterPath = path.join(
-  userDataPath,
-  sonyaTodoFolderName,
-  'streak_counter_config',
 );
 
 let tray: Tray | null = null;
@@ -686,23 +681,7 @@ ipcMain.handle(
   STREAK_COUNTER_SIGNALS.GET_STREAK_COUNTER,
   async (_event, id: string) => {
     try {
-      const status = fs.existsSync(savedStreakCounterPath);
-
-      if (status) {
-        const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-        const parsed = JSON.parse(oldSettings);
-
-        return parsed[id];
-      } else {
-        fs.writeFileSync(
-          savedStreakCounterPath,
-          JSON.stringify({ [id]: [] }),
-          'utf-8',
-        );
-
-        return Date.now();
-      }
+      return await streakDb.getStreakCounter(id);
     } catch (error) {
       console.log('error', error);
     }
@@ -713,31 +692,10 @@ ipcMain.handle(
   STREAK_COUNTER_SIGNALS.SET_STREAK_COUNTER,
   async (_event, id: string) => {
     try {
-      const status = fs.existsSync(savedStreakCounterPath);
+      const result = await streakDb.setStreakCounter(id);
+      streakCounterWindow?.webContents.send('update-streak-counter-data');
 
-      if (status) {
-        const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-        const parsed = JSON.parse(oldSettings);
-
-        parsed[id].push(Date.now());
-        fs.writeFileSync(
-          savedStreakCounterPath,
-          JSON.stringify(parsed),
-          'utf-8',
-        );
-        streakCounterWindow?.webContents.send('update-streak-counter-data');
-        return parsed[id];
-      } else {
-        const parsed = { [id]: [Date.now()] };
-        fs.writeFileSync(
-          savedStreakCounterPath,
-          JSON.stringify(parsed),
-          'utf-8',
-        );
-        streakCounterWindow?.webContents.send('update-streak-counter-data');
-        return parsed[id];
-      }
+      return result;
     } catch (error) {
       console.log('error', error);
     }
@@ -746,17 +704,7 @@ ipcMain.handle(
 
 ipcMain.handle(STREAK_COUNTER_SIGNALS.GET_STREAKS_IDS, async () => {
   try {
-    const status = fs.existsSync(savedStreakCounterPath);
-
-    if (!status) {
-      return [];
-    }
-
-    const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-    const parsed = JSON.parse(oldSettings);
-
-    return Object.keys(parsed);
+    return await streakDb.getStreakIds();
   } catch (error) {
     console.log('error', error);
   }
@@ -764,37 +712,11 @@ ipcMain.handle(STREAK_COUNTER_SIGNALS.GET_STREAKS_IDS, async () => {
 
 ipcMain.handle(STREAK_COUNTER_SIGNALS.ADD_STREAK_HISTORY, async () => {
   try {
-    const status = fs.existsSync(savedStreakCounterPath);
+    const result = await streakDb.addStreakHistory();
 
-    const id = generateRandomId();
-
-    if (!status) {
-      fs.writeFileSync(
-        savedStreakCounterPath,
-        JSON.stringify({ [id]: [] }),
-        'utf-8',
-      );
-
-      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-      const parsed = JSON.parse(oldSettings);
-
-      return Object.keys(parsed);
-    }
-
-    const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-    const parsed = JSON.parse(oldSettings);
-
-    const newParsed = { ...parsed, [id]: [] };
-
-    fs.writeFileSync(
-      savedStreakCounterPath,
-      JSON.stringify(newParsed),
-      'utf-8',
-    );
     streakCounterWindow?.webContents.send('update-streak-counter-data');
-    return Object.keys(newParsed);
+
+    return result;
   } catch (error) {
     console.log('error', error);
   }
@@ -804,33 +726,10 @@ ipcMain.handle(
   STREAK_COUNTER_SIGNALS.REMOVE_STREAK_HISTORY,
   async (_event, id: string) => {
     try {
-      const status = fs.existsSync(savedStreakCounterPath);
-
-      if (!status) {
-        return;
-      }
-
-      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-      const parsed = JSON.parse(oldSettings);
-
-      const keys = Object.keys(parsed).filter((key) => key !== id);
-
-      const newParsed: { [key: string]: number[] } = {};
-
-      for (let i = 0; i < keys.length; ++i) {
-        const key = keys[i];
-
-        newParsed[key] = parsed[key];
-      }
-
-      fs.writeFileSync(
-        savedStreakCounterPath,
-        JSON.stringify(newParsed),
-        'utf-8',
-      );
+      const result = await streakDb.removeStreakHistory(id);
       streakCounterWindow?.webContents.send('update-streak-counter-data');
-      return Object.keys(newParsed);
+
+      return result;
     } catch (error) {
       console.log('error', error);
     }
@@ -841,37 +740,24 @@ ipcMain.handle(
   STREAK_COUNTER_SIGNALS.REMOVE_SPECIFIC_STREAK_HISTORY,
   async (_event, id: string, date: number) => {
     try {
-      const status = fs.existsSync(savedStreakCounterPath);
+      const result = await streakDb.removeSpecificStreakHistory(id, date);
 
-      if (!status) {
-        return;
-      }
-
-      const oldSettings = fs.readFileSync(savedStreakCounterPath, 'utf-8');
-
-      const parsed: { [key: string]: number[] } = JSON.parse(oldSettings);
-
-      const keys = Object.keys(parsed);
-
-      const newParsed: { [key: string]: number[] } = {};
-
-      for (let i = 0; i < keys.length; ++i) {
-        const key = keys[i];
-
-        if (key === id) {
-          newParsed[key] = parsed[key].filter((d) => d !== date);
-        } else {
-          newParsed[key] = parsed[key];
-        }
-      }
-
-      fs.writeFileSync(
-        savedStreakCounterPath,
-        JSON.stringify(newParsed),
-        'utf-8',
-      );
       streakCounterWindow?.webContents.send('update-streak-counter-data');
-      return newParsed[id];
+
+      return result;
+    } catch (error) {
+      console.log('error', error);
+    }
+  },
+);
+
+ipcMain.handle(
+  STREAK_COUNTER_SIGNALS.SET_NAME,
+  async (_event, id: string, name: string) => {
+    try {
+      const result = await streakDb.setName(id, name);
+
+      return result;
     } catch (error) {
       console.log('error', error);
     }

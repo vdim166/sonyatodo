@@ -230,6 +230,12 @@ class IpcSignals {
 
     return data;
   };
+
+  setStreakName = async (id: string, name: string) => {
+    const data = await window.electron.ipcRenderer.setStreakName(id, name);
+
+    return data;
+  };
 }
 
 export const ipcSignals = new IpcSignals();

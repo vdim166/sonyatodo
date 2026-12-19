@@ -28,7 +28,7 @@ const tabs: { [key: string]: Tab } = {
     path: '/longTermAffairs',
   },
   streakCounter: {
-    name: 'Streak',
+    name: 'Стрик',
     path: '/streaks',
   },
 };
